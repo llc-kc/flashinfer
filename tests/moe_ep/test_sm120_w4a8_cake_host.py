@@ -817,11 +817,20 @@ def test_probe_traffic_is_sized_from_the_geometry() -> None:
     assert len(seen_records) >= 5  # the record size follows the hidden size
 
 
+@pytest.mark.parametrize("rows", [4096, 6144])
+def test_ep4_96_experts(rows: int) -> None:
+    G = _geometry()
+    kernel = G.describe_kernel(G.KernelParams(4, 384, 6, rows, 5120, 2304, False))
+    assert kernel["local_experts"] == kernel["expert_slots"] == 96
+
+
 def test_geometry_rejects_outside_the_supported_region() -> None:
     G = _geometry()
     for params in (
         G.KernelParams(32, 1056, 6, 1024, 4096, 2048, False),  # 1056 experts > 1024
         G.KernelParams(2, 258, 6, 1024, 4096, 2048, False),  # 129 experts per rank
+        G.KernelParams(2, 384, 6, 6144, 5120, 2304, False),  # 192 experts per rank
+        G.KernelParams(4, 768, 6, 6144, 5120, 2304, False),
         G.KernelParams(33, 264, 6, 1024, 4096, 2048, False),  # EP 33
         G.KernelParams(1, 256, 6, 1024, 4096, 2048, False),  # EP 1
         G.KernelParams(2, 256, 1, 32768, 512, 128, False),  # 15-bit active_rows field
